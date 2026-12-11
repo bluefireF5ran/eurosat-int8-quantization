@@ -1,9 +1,13 @@
+<p align="center"><img src="assets/banner.svg" alt="What INT8 costs a satellite image classifier: test accuracy 98.00 to 97.19 percent" width="100%"></p>
+
 # What does 8-bit quantization cost a satellite image classifier?
 
 On-board AI for Earth observation has to fit in a small, low-power processor. A standard way to
 make a network fit is **post-training quantization**: storing weights and activations in 8-bit
 integers instead of 32-bit floats. This project measures what that actually costs and gains on a
 small satellite image classifier, with **hypotheses written before measuring**.
+
+**[Results](#results) · [Method](#method) · [Run it](#running-it) · [Limitations](#limitations)**
 
 Pipeline: MobileNetV3-Small fine-tuned on EuroSAT (PyTorch) → converted to OpenVINO → quantized to
 INT8 with NNCF → accuracy, size and latency measured on the same held-out test set and CPU.
@@ -16,7 +20,7 @@ Test set of 2,700 images never used for training, model selection or calibration
 
 | | FP32 | INT8 | Hypothesis (written before) | Outcome |
 |---|---|---|---|---|
-| **Accuracy** | 98.00 % | 97.19 % | drops to 85-90 % | −0.8 points: networks tolerate rounding far better than expected |
+| **Accuracy** | 98.00 % | 97.19 % | drops to 85-90 % | -0.8 points: networks tolerate rounding far better than expected |
 | **Weights on disk** | 6.09 MB | 2.98 MB | 4× smaller (32 → 8 bits) | only **2×**: a third of the weights stay in FP32 |
 | **Latency, 1 image** | 0.43 ms | 0.46 ms | much faster | **no gain** at batch size 1 |
 
@@ -51,7 +55,7 @@ target hardware, because the theoretical gains do not always show up.
 
 - 48 of 2,700 test images change prediction after quantization: **34 get worse, 12 get better**.
   These are images close to a decision boundary that rounding pushes one way or the other; the net
-  effect is −22.
+  effect is -22.
 - **SeaLake loses the most** (99.3 % → 95.7 %), confused with Forest (5), AnnualCrop (4) and Pasture
   (4). A plausible but **untested** explanation: water and forest are the darkest, most uniform
   classes, and with activation ranges calibrated across very bright scenes they get fewer of the
@@ -81,6 +85,18 @@ python paso2_entrenar.py        # fine-tune MobileNetV3-Small (GPU recommended, 
 python paso3_openvino_fp32.py   # convert to OpenVINO and measure the FP32 baseline
 python paso4_cuantizar_int8.py  # quantize to INT8 and measure the same
 python paso5_analisis.py        # per-class analysis and latency vs batch size
+```
+
+## Repository layout
+
+```
+paso1_datos.py ... paso5_analisis.py   the five steps above, run in order
+HIPOTESIS.md                           the hypotheses, written before measuring
+particion.json                         the fixed train/validation/test split
+entrenamiento.csv                      training curve, one row per epoch
+medidas.json, analisis.json            every number in this README
+modelos/                               the FP32 PyTorch weights and both OpenVINO models
+figuras/                               the figures above
 ```
 
 ## Limitations
